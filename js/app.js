@@ -82,13 +82,14 @@ addEventListener('hashchange', go);
 addEventListener('error', e => {
   const im = e.target;
   if (im.tagName !== 'IMG' || (im.dataset.tries = 1 + +(im.dataset.tries || 0)) > 3) return;
-  setTimeout(() => { im.src = im.src; }, 4000 * im.dataset.tries);
+  setTimeout(() => { im.src = im.src; }, 4000 * im.dataset.tries * (1 + Math.random()));      // not all at the same moment again
 }, true);
 
 const asked = [new URLSearchParams(location.search).get('lang'), state.lang, ...navigator.languages.map(l => l.slice(0, 2))].find(l => Object.hasOwn(LANGS, l));
 await setLang(asked || 'fr');
+house.hidden = where().part === undefined;       // arriving on a work: the photos of the home page can wait
 frame(); home(house);
-if (where().part === undefined) await go();
+if (house.hidden) await go();
 else if (where().part) document.getElementById(where().part)?.scrollIntoView();
 main.removeAttribute('aria-busy');
 
