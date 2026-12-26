@@ -29,7 +29,7 @@ p { max-width: 66ch; text-wrap: pretty; }
 small, .small { font-size: .875rem; color: var(--soft); line-height: 1.5; }
 ul, ol { list-style: none; padding: 0; }
 img, svg, canvas { display: block; max-width: 100%; }
-img { height: auto; }
+img { height: auto; color: #fff; text-shadow: 0 0 4px #000, 0 0 4px #000; }     /* the description, if a photo never comes */
 a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: .25em; }
 a:hover { text-decoration-color: var(--yellow); text-decoration-thickness: 3px; }
 button, input { font: inherit; color: inherit; }
@@ -109,7 +109,7 @@ a.stone:is(:hover, :focus-visible) img { clip-path: polygon(0% 0%, 100% 0%, 100%
 .all::after { content: ''; flex: 99 1 0; }
 .all li { flex: var(--r) 1 calc(var(--r) * 15.5rem); }
 .all a { display: block; text-decoration: none; }
-.all img { width: 100%; aspect-ratio: var(--r); object-fit: cover; background: var(--wash); }
+.all img { width: 100%; aspect-ratio: var(--r); object-fit: cover; }
 .cap { display: flex; gap: .7rem; padding: .6rem .3rem 0; line-height: 1.35; }
 .cap b { font-family: var(--head); font-size: 1.15rem; min-width: 1.6em; height: 1.6em; display: grid; place-items: center; }
 .all a:hover .cap b { background: var(--yellow); color: var(--basalt); transform: rotate(-4deg); }

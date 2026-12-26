@@ -31,6 +31,8 @@ const WIDTHS = [330, 500, 960, 1280, 1920];   // Commons only makes some sizes, 
 export const photo = (w, px) => px >= w.w ? ROOT + w.img : `${ROOT}thumb/${w.img}/${px}px-${w.img.split('/').pop()}`;
 /** Originals over 4 MB: zooming stops at 1920 pixels for these. */
 export const heavy = [2, 8, 9, 16, 17, 19];
+/** The work's own colours, shown while its photo is on the way. */
+export const hue = w => `linear-gradient(115deg, ${w.pal.join(', ')})`;
 export const srcset = w => [...WIDTHS.filter(x => x < w.w).map(x => `${photo(w, x)} ${x}w`), ...(w.w <= 1920 ? [`${ROOT}${w.img} ${w.w}w`] : [])].join(', ');
 export const page = w => 'https://commons.wikimedia.org/wiki/File:' + w.img.split('/').pop();
 

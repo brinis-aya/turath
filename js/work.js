@@ -1,4 +1,4 @@
-import { works, visits, photo, page } from './data.js';
+import { works, visits, photo, hue, page } from './data.js';
 import { T, lang, SITE, $, $$, esc, state, save, share, pic, colon } from './core.js';
 import { viewer } from './viewer.js';
 import { read, hush, sentences } from './voice.js';
@@ -25,7 +25,7 @@ export function showWork(box, n, visit, step) {
 
   box.innerHTML = `
   <div class="view" role="group" aria-label="${t.t}">
-    <div class="glass"><div class="pic" style="--r:${w.w / w.h}">
+    <div class="glass"><div class="pic" style="--r:${w.w / w.h}; background: url('${photo(w, 330)}') center / cover, ${hue(w)}">
       <img src="${photo(w, 960)}" srcset="${[960, 1280, 1920].filter(p => p < w.w).map(p => `${photo(w, p)} ${p}w`).concat(w.w <= 1920 ? `${photo(w, w.w)} ${w.w}w` : []).join(', ')}" sizes="(min-width: 62rem) 58vw, 100vw" alt="${esc(t.t)}. ${esc(t.l.join(' '))}" crossorigin="anonymous" draggable="false">
       ${w.look.map(([x, y], k) => `<button class="spot" data-look="${k}" style="left:${x}%;top:${y}%" aria-label="${esc(t.l[k])}">${k + 1}</button>`).join('')}
     </div></div>

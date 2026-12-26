@@ -1,4 +1,4 @@
-import { photo, srcset } from './data.js';
+import { photo, srcset, hue } from './data.js';
 
 const KEY = 'turath';
 let saved = null;
@@ -38,7 +38,7 @@ export const cut = (seed, much = 4) => {
 };
 
 export const pic = (w, sizes, alt = '', style = '') =>
-  `<img src="${photo(w, 500)}" srcset="${srcset(w)}" sizes="${sizes}" width="${w.w}" height="${w.h}" alt="${esc(alt)}" loading="lazy" decoding="async" crossorigin="anonymous" style="${style}">`;
+  `<img src="${photo(w, 500)}" srcset="${srcset(w)}" sizes="${sizes}" width="${w.w}" height="${w.h}" alt="${esc(alt)}" loading="lazy" decoding="async" crossorigin="anonymous" style="background: ${hue(w)}; ${style}">`;
 
 /** Shares with the phone's own menu, or copies the link. Resolves to true when it was copied. */
 export async function share(text, url) {
