@@ -32,7 +32,7 @@ img, svg, canvas { display: block; max-width: 100%; }
 img { height: auto; color: #fff; text-shadow: 0 0 4px #000, 0 0 4px #000; }     /* the description, if a photo never comes */
 a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: .25em; }
 a:hover { text-decoration-color: var(--yellow); text-decoration-thickness: 3px; }
-button, input { font: inherit; color: inherit; }
+button, input, textarea { font: inherit; color: inherit; }
 button { background: none; border: 0; padding: 0; cursor: pointer; }
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 main:focus, h1:focus { outline: none; }
@@ -97,8 +97,13 @@ a.stone:is(:hover, :focus-visible) img { clip-path: polygon(0% 0%, 100% 0%, 100%
 .visits > li:first-child .strip { height: 14rem; }
 .visits .stone { flex: var(--r) 1 0; min-width: 0; }
 
+.seek { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin-bottom: 1.4rem; }
+.seek label { color: var(--soft); }
+.seek input { width: min(100%, 22rem); padding: .55em .8em; background: none; border: 2px solid var(--ink); border-radius: 0; }
+#seeksay:empty { display: none; }
+.visits > li.hint { display: block; }
 .filters { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.5rem; margin-bottom: 2rem; }
-.filters button { min-width: 1.75rem; padding: .35rem 0; }
+.filters button { flex: none; min-width: 1.75rem; padding: .35rem 0; }      /* on a phone the row scrolls: names must not shrink into each other */
 .filters [aria-pressed=true] { font-weight: 600; box-shadow: 0 3px var(--yellow); }
 .hues { display: flex; align-items: center; gap: .35rem; }
 .hues > span { margin-inline-end: .5rem; color: var(--soft); }
@@ -239,6 +244,37 @@ dd { margin: 0; line-height: 1.45; }
 .ways [rel=next] { grid-column: 2; flex-direction: row-reverse; text-align: end; }
 .from { display: grid; gap: .35rem; }
 
+/* Ask the guide: questions in cut stones, answers in plain text, the works it used as small stones */
+#ask { padding-top: 3rem; }
+#ask > * { max-width: 48rem; }
+#ask h1 { font-size: clamp(2.2rem, 4.4vw, 3.8rem); }
+.from-work { display: flex; align-items: center; gap: .9rem; }
+.from-work .stone { width: 4rem; height: 4rem; flex: none; }
+.talk { display: grid; gap: 1.5rem; margin-bottom: 2rem; }
+.talk:empty { display: none; }
+.talk .q { justify-self: end; max-width: 85%; padding: .6rem 1.1rem; background: var(--wash); font-weight: 400; clip-path: polygon(.6% 5%, 100% 0, 99.4% 100%, 0 95%); }
+.talk .a { display: grid; gap: .8rem; }
+.talk .a:focus { outline: none; }
+.said { display: grid; gap: .75rem; font-size: 1.0625rem; }
+.cite { display: inline-grid; place-items: center; min-width: 1.5em; height: 1.5em; margin-inline: .2em; padding-inline: .2em; font-size: .78em; font-weight: 600; line-height: 1; text-decoration: none; color: var(--basalt); background: var(--yellow); rotate: -4deg; vertical-align: .12em; }
+.cite + .cite { rotate: 3deg; }
+.cite:hover { background: var(--ink); color: var(--mortar); }
+.used ul { display: flex; flex-wrap: wrap; gap: .6rem 1.4rem; margin-top: .45rem; }
+.used a { display: flex; align-items: center; gap: .65rem; max-width: 17rem; font-size: .94rem; line-height: 1.3; text-decoration: none; }
+.used a:hover span:last-child { text-decoration: underline; text-decoration-color: var(--yellow); text-decoration-thickness: 3px; text-underline-offset: .25em; }
+.used .stone { width: 3.2rem; height: 3.2rem; flex: none; }
+.asking { display: grid; gap: .6rem; }
+.asking label { color: var(--soft); font-size: .94rem; }
+.asking .line { display: flex; gap: .6rem; align-items: end; }
+.asking textarea { flex: 1; min-width: 0; min-height: 3.4rem; padding: .65rem .9rem; line-height: 1.5; background: none; border: 2px solid var(--ink); border-radius: 0; resize: vertical; }
+.asking .go { display: flex; gap: .5rem; }
+.ideas { display: flex; flex-wrap: wrap; gap: .45rem; }
+.ideas button { padding: .4rem .85rem; background: var(--wash); font-size: .94rem; text-align: start; }
+.ideas button:hover { background: var(--yellow); color: var(--basalt); }
+#asknote:empty { display: none; }
+.fine { margin-top: 2.6rem; display: grid; gap: .45rem; }
+.grecaptcha-badge { visibility: hidden; }      /* hidden only because each page using it says so in words, as Google asks */
+
 /* Labels */
 #labels .head { padding-top: 0; }
 #labels { padding-top: 3rem; }
@@ -284,6 +320,9 @@ dd { margin: 0; line-height: 1.45; }
   .filters output { display: none; }
   .ways { grid-template-columns: 1fr; } .ways [rel=next] { grid-column: 1; }
   .labels li { grid-template-columns: 7rem minmax(0, 1fr); }
+  .asking .line { flex-wrap: wrap; }
+  .asking textarea { flex-basis: 100%; }
+  .asking .go { margin-inline-start: auto; }
 }
 
 @media (prefers-reduced-motion: no-preference) {

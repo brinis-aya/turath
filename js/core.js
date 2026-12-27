@@ -5,7 +5,7 @@ let saved = null;
 try { saved = JSON.parse(localStorage.getItem(KEY)); } catch { /* no storage, or damaged: start fresh */ }
 
 /** What Turath remembers. It never leaves this browser. */
-export const state = { lang: '', room: '', seen: [], place: {}, quiz: {}, streak: 0, last: 0, ...saved };
+export const state = { lang: '', room: '', seen: [], place: {}, quiz: {}, streak: 0, last: 0, kept: [], ...saved };
 export const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* private window: nothing is kept */ } };
 
 export const SITE = 'https://brinis-aya.github.io/turath/';

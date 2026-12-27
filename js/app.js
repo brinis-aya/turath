@@ -1,22 +1,25 @@
-import { works, visits } from './data.js';
+import { works, visits, own } from './data.js';
 import { LANGS, setLang, lang, T, $, $$, state, save, change } from './core.js';
 import { home, refresh, wakeWall } from './home.js';
 import { showWork, leave } from './work.js';
 import { labels } from './labels.js';
+import { showAsk, quiet } from './guide.js';
 
-const main = $('main'), house = $('#home'), room = $('#work'), sheet = $('#labels');
+const main = $('main'), house = $('#home'), room = $('#work'), sheet = $('#labels'), asking = $('#ask');
 let scroll = 0, from = null;       // where the visitor was on the home page
 
-/** "#9", "#visit/time/3", "#labels", or the name of a part of the home page. */
+/** "#9", "#visit/time/3", "#visit/mine_3_9_12/1", "#ask", "#ask/9", "#labels", or the name of a part of the home page. */
 function where() {
   const h = location.hash.slice(1), [, id, step] = h.match(/^visit\/(\w+)\/(\d+)$/) || [];
-  const visit = visits.find(v => v.id === id);
+  const visit = visits.find(v => v.id === id) || own(id);
   if (visit?.stops[step - 1]) return { n: visit.stops[step - 1], visit, step: +step };
   if (/^\d+$/.test(h) && works[h - 1]) return { n: +h };
+  const [ask, about] = h.match(/^ask(?:\/(\d{1,2}))?$/) || [];
+  if (ask) return { ask: true, about: works[about - 1] ? +about : 0 };
   return h === 'labels' ? { labels: true } : { part: h };
 }
 
-const title = to => { document.title = to.n ? `${T.works[to.n - 1].t} | ${lang === 'ar' ? 'تراث' : 'Turath'}` : T.ui.title; };
+const title = to => { const name = lang === 'ar' ? 'تراث' : 'Turath'; document.title = to.n ? `${T.works[to.n - 1].t} | ${name}` : to.ask ? `${T.ui.ask.h} | ${name}` : T.ui.title; };
 
 async function go() {
   const to = where(), wasHome = !house.hidden;
@@ -26,11 +29,12 @@ async function go() {
   const thumb = to.n && wasHome && from?.closest?.('a')?.querySelector('img');
   if (thumb) thumb.style.viewTransitionName = 'photo';
   change(() => {
-    leave();
-    house.hidden = to.part === undefined; room.hidden = !to.n; sheet.hidden = !to.labels;
+    leave(); quiet();
+    house.hidden = to.part === undefined; room.hidden = !to.n; sheet.hidden = !to.labels; asking.hidden = !to.ask;
     title(to);
     if (to.n) { showWork(room, to.n, to.visit, to.step); scrollTo({ top: 0, behavior: 'instant' }); $('h1', room).focus({ preventScroll: true }); }
     else if (to.labels) { scrollTo({ top: 0, behavior: 'instant' }); $('#print').onclick = () => print(); }
+    else if (to.ask) { showAsk(asking, to.about); scrollTo({ top: 0, behavior: 'instant' }); $('h1', asking).focus({ preventScroll: true }); }
     else {
       room.innerHTML = ''; refresh(); wakeWall();
       const part = to.part && document.getElementById(to.part);
@@ -71,6 +75,7 @@ $('.langs').onclick = async e => {
   frame(); home(house);
   if (to.n) showWork(room, to.n, to.visit, to.step);
   if (to.labels) { sheet.innerHTML = await labels(); $('#print').onclick = () => print(); }
+  if (to.ask) showAsk(asking, to.about);
   scrollTo({ top: y, behavior: 'instant' });
   $(`[data-l="${l}"]`).focus();
 };

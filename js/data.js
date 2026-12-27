@@ -39,6 +39,13 @@ export const page = w => 'https://commons.wikimedia.org/wiki/File:' + w.img.spli
 /** No directions for these: reached on foot with a guide, or not kept where they were made. */
 export const nowhere = [1, 2, 3, 10, 18, 21];
 
+/** The visit a visitor makes of the works they chose: "mine_3_9_12", shared by its link. */
+export const trail = ns => 'mine_' + ns.join('_');
+export const own = id => {
+  const stops = /^mine(_\d{1,2})+$/.test(id || '') ? [...new Set(id.split('_').slice(1).map(Number))].filter(n => n >= 1 && n <= works.length) : [];
+  return stops.length ? { id, stops, own: true } : undefined;
+};
+
 export const visits = [
   { id: 'time', stops: [1, 4, 8, 15, 20, 24] },
   { id: 'mosaics', stops: [9, 10, 12, 14, 18] },
