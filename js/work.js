@@ -1,4 +1,4 @@
-import { works, visits, photo, hue, page, trail } from './data.js';
+import { works, visits, photo, hue, page } from './data.js';
 import { T, lang, SITE, $, $$, esc, state, save, share, pic, colon } from './core.js';
 import { viewer } from './viewer.js';
 import { read, hush, sentences } from './voice.js';
@@ -23,7 +23,7 @@ export function showWork(box, n, visit, step) {
   const name = k => T.works[(visit ? visit.stops[k - 1] : k) - 1].t, thumb = k => pic(works[(visit ? visit.stops[k - 1] : k) - 1], '6rem');
   const way = (k, word, rel) => `<a rel="${rel}" href="${to(k)}"><span class="stone">${thumb(k)}</span><span><small>${word}</small>${name(k)}</span></a>`;
 
-  const named = visit && (visit.own ? (visit.id === trail(state.kept) ? T.ui.mine.h : T.ui.mine.shared) : T.ui.visits[visit.id][0]);
+  const named = visit && (visit.own ? (visit.stops.every(k => state.kept.includes(k)) ? T.ui.mine.h : T.ui.mine.shared) : T.ui.visits[visit.id][0]);
   box.innerHTML = `
   <div class="view" role="group" aria-label="${t.t}">
     <div class="glass"><div class="pic" style="--r:${w.w / w.h}; background: url('${photo(w, 330)}') center / cover, ${hue(w)}">
@@ -53,6 +53,8 @@ export function showWork(box, n, visit, step) {
   view = viewer(frame, w, moved); moved(1);
   const slow = $('#slow', box), still = () => { tour++; hush(); delete slow.dataset.on; slow.textContent = U.slow; };
   const toPicture = () => { if (frame.getBoundingClientRect().bottom < innerHeight * .4) frame.scrollIntoView({ block: 'start', behavior: 'smooth' }); };
+  // a drag, a pinch or a zoom on the picture itself: the visitor takes the lead
+  for (const type of ['pointerdown', 'dblclick', 'wheel']) frame.addEventListener(type, e => { if (slow.dataset.on && !e.target.closest('button') && (type !== 'wheel' || e.ctrlKey)) still(); }, { passive: true });
   box.onclick = e => {
     const b = e.target.closest('button'); if (!b) return;
     if (slow.dataset.on && (b.dataset.look || b.dataset.zoom || 'whole' in b.dataset)) still();      // the visitor takes the lead
@@ -81,8 +83,9 @@ export function showWork(box, n, visit, step) {
     slow.dataset.on = 1; slow.textContent = U.hush; toPicture();
     for (let k = 0; k < w.look.length && mine === tour; k++) {
       view.look(w.look[k]); mark(k);
-      const spoke = await read([looks[k].querySelector('span')], lang);
-      if (mine === tour) await pause(spoke ? 1800 : 6000);      // no voice: time to read and look
+      const since = performance.now();
+      await read([looks[k].querySelector('span')], lang);
+      if (mine === tour) await pause(Math.max(1800, 6000 - (performance.now() - since)));      // at least six seconds on each detail, voice or not
     }
     if (mine !== tour) return;
     view.whole(); mark(); delete slow.dataset.on; slow.textContent = U.slow;

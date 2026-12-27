@@ -2,7 +2,7 @@
 import { works } from './data.js';
 import { T, lang, $, $$, esc, state, save, pic } from './core.js';
 import { search, snippet, unmangle } from './find.js';
-import { read, hush } from './voice.js';
+import { read, hush, sentences } from './voice.js';
 
 // The settings of a Firebase web app are public by design: App Check, with reCAPTCHA, is what keeps robots and other sites out.
 const FIREBASE = {"apiKey": "AIzaSyBIAzuEvWX7_qha8tZeXj22LKNbvgkDSWc", "authDomain": "edemande-2ee00.firebaseapp.com", "projectId": "edemande-2ee00", "storageBucket": "edemande-2ee00.firebasestorage.app", "messagingSenderId": "47612238264", "appId": "1:47612238264:web:2767d0d3533fa9cba0174d"};
@@ -22,7 +22,7 @@ const gemini = () => loading ??= (async () => {
   return getGenerativeModel(getAI(app, { backend: new GoogleAIBackend() }), { model: 'gemini-3.5-flash-lite', generationConfig: { temperature: .2, maxOutputTokens: 600 } });
 })().catch(e => { loading = null; throw e; });
 
-let talk = [], about = 0, focus = 0, last = 0, ear = null, box;      // the conversation lasts as long as the tab; focus: the work it is about
+let talk = [], about = 0, focus = 0, last = 0, ear = null, box, pending = null;      // the conversation lasts as long as the tab; focus: the work it is about
 
 const line = (t, n) => `[${n}] ${t.t}. ${t.w}. ${t.d}. ${t.k}.`;
 function prompt(q, near) {
@@ -73,35 +73,41 @@ const draw = () => {
   $('.talk', box).innerHTML = talk.map((t, i) => `<li class="q"><p>${esc(t.q)}</p></li>${answer(t, i)}`).join('');
   $('#again', box).hidden = !talk.length;
 };
-const drawLast = () => { const li = $$('.talk > .a', box).at(-1), i = talk.length - 1; if (li) li.outerHTML = answer(talk[i], i); };
+/** Draws one answer again, if its conversation is still the one on the page. */
+const redraw = t => { const i = talk.indexOf(t), li = $$('.talk > .a', box)[i]; if (li) li.outerHTML = answer(t, i); };
+/** Why a question cannot be asked now, or nothing. */
+const notNow = () => pending || Date.now() - last < 3000 ? T.ui.ask.soon : '';
 
 async function ask(q) {
   const A = T.ui.ask, note = $('#asknote', box);
   q = q.trim().slice(0, 300);
   if (!q) return;
-  if (Date.now() - last < 3000) { note.textContent = A.soon; return; }
-  last = Date.now(); note.textContent = '';
+  if (notNow()) { note.textContent = notNow(); return; }
+  hush(); last = Date.now(); note.textContent = '';
   const day = new Date().toISOString().slice(0, 10);
   if (state.asked?.day !== day) state.asked = { day, n: 0 };
 
-  const found = search(q, T, lang).slice(0, 4).map(r => r.n), t = { q, a: '', used: [], wait: true };
+  const found = search(q, T, lang).slice(0, 4).map(r => r.n), near = [...new Set([focus, ...found].filter(Boolean))].slice(0, 5);
+  const t = pending = { q, a: '', used: [], wait: true, lang };
   talk = [...talk.slice(-5), t];
-  const list = $('.talk', box);
-  list.setAttribute('aria-busy', true); draw();
-  const done = () => { t.wait = false; t.done = true; drawLast(); list.setAttribute('aria-busy', false); $$('.talk > .a', box).at(-1)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); };
-  const local = why => { Object.assign(t, { note: why, hits: found.slice(0, 3), a: '' }); done(); };
+  $('.talk', box).setAttribute('aria-busy', true); draw();
+  const done = () => {
+    if (pending === t) pending = null;
+    t.wait = false; t.done = true; redraw(t);
+    if (talk.at(-1) === t) { $('.talk', box).setAttribute('aria-busy', false); $$('.talk > .a', box).at(-1)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+  };
+  const local = why => { Object.assign(t, { note: why, hits: near.slice(0, 3), a: '' }); done(); };      // the work being discussed first
 
   if (!navigator.onLine) return local(A.off);
   if (state.asked.n >= PER_DAY) return local(A.busy);
   state.asked.n++; save();
   try {
-    const near = [...new Set([focus, ...found].filter(Boolean))].slice(0, 5);
     const res = await (await gemini()).generateContentStream(prompt(q, near));
-    for await (const piece of res.stream) { t.a += piece.text(); t.wait = false; if (box.isConnected) drawLast(); }
+    for await (const piece of res.stream) { t.a += piece.text(); t.wait = false; redraw(t); }
     t.a = unmangle(t.a).trim();
     if (!t.a) throw new Error('empty answer');
     t.used = cited(t.a);
-    if (t.used.length) focus = t.used[0];      // "and when did she live?" is about the work just discussed
+    if (t.used.length && talk.includes(t)) focus = t.used[0];      // "and when did she live?" is about the work just discussed
   } catch (e) {
     console.warn('guide:', e);
     return local(A.fail);
@@ -112,9 +118,10 @@ async function ask(q) {
 /** Stops listening to the microphone, when the visitor leaves the page. */
 export function quiet() { ear?.abort(); ear = null; }
 
-/** The page of the guide. `n` is the work the visitor came from, or 0. */
-export function showAsk(page, n) {
-  if (n && n !== about) focus = n;      // arriving from a work's page; the same page again (a new language) keeps the conversation's work
+/** The page of the guide. `n` is the work the visitor came from, or 0; `again` when the same page is drawn in another language. */
+export function showAsk(page, n, again) {
+  hush(); quiet();
+  if (n && !again) focus = n;      // coming from a work's page: questions are about that work, until an answer moves on
   box = page; about = n || 0;
   const A = T.ui.ask, w = about && T.works[about - 1], link = (href, text) => `<a href="${href}" rel="noopener">${text}</a>`;
   box.innerHTML = `
@@ -137,15 +144,21 @@ export function showAsk(page, n) {
   // reCAPTCHA judges better when it has seen the visitor for a few seconds: Google's scripts come as soon as the visitor reaches for the form.
   const warm = () => gemini().catch(() => {});
   form.addEventListener('focusin', warm, { once: true }); form.addEventListener('pointerover', warm, { once: true });
-  form.onsubmit = e => { e.preventDefault(); const v = q.value; q.value = ''; ask(v); };
+  form.onsubmit = e => {
+    e.preventDefault();
+    const why = notNow(); if (why) { $('#asknote', box).textContent = why; return; }      // the question stays in the box
+    const v = q.value; q.value = ''; ask(v);
+  };
   q.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); } };
   $('.ideas', box).onclick = e => { const b = e.target.closest('button'); if (b) ask(b.textContent); };
-  $('#again', box).onclick = () => { hush(); talk = []; focus = about; draw(); q.focus(); };
+  $('#again', box).onclick = () => { hush(); talk = []; pending = null; focus = about; draw(); q.focus(); };
   $('.talk', box).onclick = async e => {
     const b = e.target.closest('[data-listen]'); if (!b) return;
     if (b.dataset.on) { hush(); return; }
     b.dataset.on = 1; b.textContent = T.ui.work.hush;
-    if (!await read($$('p', b.closest('.a').querySelector('.said')), lang)) $('#asknote', box).textContent = T.ui.work.novoice;
+    // one sentence at a time, without the numbers of the works, in the language of the answer
+    const t = talk[b.dataset.listen] || { lang }, said = $$('.said p', b.closest('.a')).flatMap(p => { const c = p.cloneNode(true); $$('.cite', c).forEach(x => x.remove()); return sentences(c.textContent, t.lang); });
+    if (!await read(said.map(s => Object.assign(document.createElement('span'), { textContent: s })), t.lang)) $('#asknote', box).textContent = T.ui.work.novoice;
     delete b.dataset.on; b.textContent = T.ui.ask.listen;
   };
   if (mic) mic.onclick = () => {

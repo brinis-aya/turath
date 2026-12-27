@@ -75,11 +75,12 @@ $('.langs').onclick = async e => {
   frame(); home(house);
   if (to.n) showWork(room, to.n, to.visit, to.step);
   if (to.labels) { sheet.innerHTML = await labels(); $('#print').onclick = () => print(); }
-  if (to.ask) showAsk(asking, to.about);
+  if (to.ask) showAsk(asking, to.about, true);
   scrollTo({ top: y, behavior: 'instant' });
   $(`[data-l="${l}"]`).focus();
 };
 $('#pages').onclick = () => $('#pages').hidePopover();
+$('.skip').onclick = e => { e.preventDefault(); main.focus(); };      // "#main" would be read as a part of the home page
 addEventListener('hashchange', go);
 
 // Wikimedia refuses photos for a few seconds when too many are asked at once: ask again a little later, three times at most.

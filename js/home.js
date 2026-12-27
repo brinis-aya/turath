@@ -91,7 +91,7 @@ function startFilters() {
 
   // Words find works in every field of their texts, accents and Arabic vowels aside.
   seek.oninput = () => {
-    const q = seek.value.trim(), hits = q.length > 1 && new Set(search(q, T, lang).map(r => r.n));
+    const q = seek.value.trim(), hits = (q.length > 2 || /^[\d٠-٩]+$/.test(q)) && new Set(search(q, T, lang).map(r => r.n));      // a label number, or at least three letters
     $$('button', box).forEach(x => x.setAttribute('aria-pressed', !hits && x.dataset.f === ''));
     items.forEach((li, i) => { li.hidden = hits ? !hits.has(i + 1) : false; });
     out.textContent = T.ui.works.n(hits ? hits.size : works.length);
